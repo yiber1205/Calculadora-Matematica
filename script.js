@@ -1,0 +1,21 @@
+// Cada operación define sus campos, fórmula y procedimiento.
+const f=n=>Number.isFinite(n)?String(Number(n.toPrecision(12))):'Fuera de rango';
+const exigir=(cond,m)=>{if(!cond)throw Error(m)};
+const ops=[
+['Porcentajes','P = valor × porcentaje / 100',['Valor','Porcentaje (%)'],([v,p])=>['Multiplica: '+v+' × '+p,'Divide entre 100: '+f(v*p/100)]],
+['Descuentos','Final = precio − precio × descuento / 100',['Precio','Descuento (%)'],([v,p])=>{exigir(v>=0&&p>=0&&p<=100,'Precio positivo y descuento entre 0 y 100.');return ['Descuento: '+f(v*p/100),'Precio final: '+f(v-v*p/100)]}],
+['Regla de tres','x = B × C / A',['A','B','C'],([a,b,c])=>{exigir(a!==0,'A no puede ser cero.');return ['A corresponde a B; C corresponde a x.','x = '+b+' × '+c+' / '+a,'x = '+f(b*c/a)]}],
+['Ecuación de primer grado','ax + b = c',['a','b','c'],([a,b,c])=>a===0?[b===c?'Infinitas soluciones':'Sin solución']:['ax = '+f(c-b),'x = ('+c+' − '+b+') / '+a,'x = '+f((c-b)/a)]],
+['Ecuación de segundo grado','ax² + bx + c = 0; x = (−b ± √Δ) / (2a)',['a','b','c'],([a,b,c])=>{exigir(a!==0,'a debe ser diferente de cero.');const d=b*b-4*a*c;exigir(Number.isFinite(d),'Valores demasiado grandes.');const pasos=['Δ = b² − 4ac','Δ = '+b+'² − 4 × '+a+' × '+c+' = '+f(d)];if(d<0){const re=-b/(2*a),im=Math.sqrt(-d)/Math.abs(2*a);return [...pasos,'Dos soluciones complejas:','x₁ = '+f(re)+' + '+f(im)+'i','x₂ = '+f(re)+' − '+f(im)+'i'];}return [...pasos,d===0?'Una solución doble':'Dos soluciones reales','x₁ = '+f((-b+Math.sqrt(d))/(2*a)),'x₂ = '+f((-b-Math.sqrt(d))/(2*a))];}],
+['Potencias','Resultado = base ^ exponente',['Base','Exponente'],([a,b])=>{const r=a**b;exigir(Number.isFinite(r),'La potencia no tiene resultado real finito.');return [a+' elevado a '+b,'Resultado = '+f(r)]}],
+['Raíz cuadrada','Resultado = √n',['Número'],([n])=>{exigir(n>=0,'Introduce un número no negativo.');return ['√'+n+' = '+f(Math.sqrt(n))]}],
+['Promedio aritmético','Promedio = suma / cantidad',['Números separados por espacios'],([s])=>{const ns=s.trim().split(/\s+/).map(Number);exigir(ns.every(Number.isFinite),'Introduce números válidos separados por espacios.');const suma=ns.reduce((a,b)=>a+b,0);return ['Suma = '+f(suma),'Cantidad = '+ns.length,'Promedio = '+f(suma/ns.length)]}],
+['Teorema de Pitágoras','h = √(a² + b²)',['Cateto a','Cateto b'],([a,b])=>{exigir(a>0&&b>0,'Los catetos deben ser positivos.');return ['h² = '+a+'² + '+b+'²','h = '+f(Math.hypot(a,b))]}],
+['Área y perímetro','Rectángulo: A = b × h; P = 2(b + h)',['Base','Altura'],([b,h])=>{exigir(b>0&&h>0,'Las dimensiones deben ser positivas.');return ['Área = '+b+' × '+h+' = '+f(b*h)+' unidades²','Perímetro = 2 × ('+b+' + '+h+') = '+f(2*(b+h))+' unidades']}]
+];
+const menu=document.querySelector('#menu'), campos=document.querySelector('#campos'), salida=document.querySelector('#salida'), form=document.querySelector('#form');
+let actual=0;
+function seleccionar(i){actual=i;const [nombre,formula,labels]=ops[i];document.querySelector('#titulo').textContent=nombre;document.querySelector('#formula').textContent=formula;campos.replaceChildren();labels.forEach((nombre,j)=>{const l=document.createElement('label'),input=document.createElement('input');l.textContent=nombre;input.type=i===7?'text':'number';input.required=true;if(i!==7)input.step='any';input.name='valor'+j;l.append(input);campos.append(l)});[...menu.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));salida.textContent='Introduce los valores para comenzar.';}
+ops.forEach(([nombre],i)=>{const b=document.createElement('button');b.type='button';b.textContent=nombre;b.onclick=()=>seleccionar(i);menu.append(b)});
+form.addEventListener('submit',e=>{e.preventDefault();try{const valores=[...campos.querySelectorAll('input')].map(x=>actual===7?x.value:Number(x.value));exigir(valores.every(v=>typeof v==='string'?v.trim().length>0:Number.isFinite(v)),'Introduce valores válidos.');salida.textContent=ops[actual][3](valores).join('\n');}catch(error){salida.textContent=error.message;}});
+form.addEventListener('reset',()=>{salida.textContent='Introduce los valores para comenzar.';});seleccionar(0);
